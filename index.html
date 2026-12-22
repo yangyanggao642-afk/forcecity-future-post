@@ -12487,6 +12487,7 @@ function station(){
   try{
    if(!pair){
     const r=await api('invite',{})
+    if(!/^[a-zA-Z0-9_-]{24}$/.test(r.invite))throw Error('寄信码生成失败，请重试')
     if(v!==version)return
     pair=r
     $('entry').innerHTML='<img class="qr" id="sendQR" alt="扫码寄信"><p>拍视频 · 留声音 · 写文字</p>'
@@ -12678,6 +12679,7 @@ function futureDate(n){
 function home(){
  if(phone){author=null;return finishPhone()}
  if(conf.phone)return station()
+ if(!conf.enabled && !window.previewOK)return screen('guide','<div class="eyebrow">FUTURE POST OFFICE</div><h2>寄信码需要本地服务</h2><p>完整解压后，双击「启动扫码邮局.bat」。<br>手机与电脑连入同一个 Wi-Fi，保持启动窗口开启。</p><p class="muted">已启动？在展机浏览器打开 http://127.0.0.1:8787/post</p><div class="row">'+btn('打开扫码邮局','location.href=&quot;http://127.0.0.1:8787/post&quot;','gold')+btn('仅预览 · 无二维码','window.previewOK=true;home()')+'</div>')
  let balls=yrs.map((n,i)=>'<button class="orb" style="--c:'+colors[i]+'" onclick="writeLetter('+i+')">'+sphere(i)+'<strong>'+n+' 年后</strong><small>'+names[i]+' · '+(i+1)*30+' 秒解锁</small></button>').join('')
  screen('home','<div><div class="eyebrow">FUTURE POST OFFICE</div><h1>原力未来邮局</h1><p class="subtitle">有些话，想留给未来的自己。</p></div><div class="orbs">'+balls+'</div><div><div class="row">'+btn('寄一封信　→','writeLetter(0)','gold','start')+(conf.phone&&!phone?btn('扫码在手机写','handoff()','', 'mobile'):'')+(localBox?btn('本次收件箱','inbox(localBox)'):'')+'</div><div class="foot">体验版 · '+(conf.enabled?'封存 24 小时，按秒模拟年限':'单机预览 · 刷新即清空')+' · 请勿填写真实隐私</div></div>',false)
 }
@@ -12751,7 +12753,7 @@ async function api(op,data){
  try{
  let res=await fetch(new URL('/post/'+op,originURL),data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:ctl.signal}:{signal:ctl.signal})
  if(!res.headers.get('content-type')?.includes('json'))throw Error('请确认展机在线，并连接同一 Wi-Fi')
- let r=await res.json();if(r.error)throw Error(r.error);return r
+ let r=await res.json();if(!res.ok||r.error)throw Error(r.error||'连接被拒绝，请使用系统浏览器重新打开');return r
  }finally{clearTimeout(out)}
 }
 async function action(label,fn){
